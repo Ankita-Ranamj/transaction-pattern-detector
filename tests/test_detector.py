@@ -182,10 +182,13 @@ def test_transaction_exactly_at_rolling_window_boundary_included():
     """A transaction occurring *exactly* 72 hours after the anchor transaction
     must be included in the window (inclusive <= boundary).
 
-    Why this matters:
-    Off-by-one errors (< vs <=) at the rolling-window boundary change whether
-    boundary transactions are caught. Using an inclusive boundary (<= 72h)
-    ensures a deposit made at the exact 72-hour mark is not missed.
+    Why this edge case was selected:
+    I chose the exact 72-hour boundary as an edge case because the detector
+    must apply the configured rolling window consistently. A transaction
+    occurring exactly 72 hours after the starting transaction should be
+    included under the chosen inclusive boundary rule, while one occurring
+    even slightly later should be excluded. This helps prevent off-by-one
+    and comparison errors.
     """
     config = make_config(window_hours=72)
     base = datetime(2026, 2, 1, 8, 0, 0)
