@@ -25,7 +25,21 @@ Maximal-window subset deduplication in `find_structuring_patterns()`: if a singl
 ## 5. Time spent and where it went
 
 Built iteratively across guided phases (Phase 0 data inspection through Phase 6 documentation) with an AI coding agent, including live debugging of the Groq `openai/gpt-oss-20b` `max_tokens` / reasoning-token issue.
-[TODO: Replace this line with your actual personal elapsed/effort hours before submission, e.g., "~1hr inspecting data, ~2hr reviewing/testing code, ~1hr debugging & docs".]
+### Time Spent
+
+Estimated total development time: **7 hours**
+
+| Activity | Time spent |
+|---|---:|
+| Understanding requirements and planning architecture | 1 hour |
+| Implementing deterministic transaction detector | 2 hours |
+| Writing and running unit tests | 1.5 hours |
+| CLI implementation and integration | 1 hour |
+| Groq LLM explainer integration and debugging | 1 hour |
+| Documentation and final verification | 0.5 hour |
+| **Total** | **7 hours** |
+
+These are estimated development-time allocations.
 
 ## 6. Anything you'd do differently with more time
 
