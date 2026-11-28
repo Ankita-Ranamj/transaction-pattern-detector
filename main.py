@@ -18,6 +18,7 @@ from detector import (
     load_transactions,
     validate_config,
 )
+from explainer import ExplanationResult, explain_all
 
 
 def load_config(config_path: str) -> DetectionConfig:
@@ -46,9 +47,18 @@ def build_json_report(
     config: DetectionConfig,
     total_transactions: int,
     validation_errors: List[str],
+    explanations: Optional[List[ExplanationResult]] = None,
 ) -> dict:
     """Build a JSON-serializable summary of detection results."""
     flagged_accounts = sorted({ev.account_id for ev in evidence_list})
+    patterns_out = []
+    for idx, ev in enumerate(evidence_list):
+        item = ev.to_dict()
+        if explanations is not None and idx < len(explanations):
+            item["explanation"] = explanations[idx].explanation
+            item["explanation_error"] = explanations[idx].error
+        patterns_out.append(item)
+
     return {
         "config": {
             "reporting_threshold": str(config.reporting_threshold),
@@ -62,7 +72,7 @@ def build_json_report(
             "flagged_pattern_count": len(evidence_list),
         },
         "validation_errors": validation_errors,
-        "flagged_patterns": [ev.to_dict() for ev in evidence_list],
+        "flagged_patterns": patterns_out,
     }
 
 
@@ -71,6 +81,7 @@ def format_text_report(
     config: DetectionConfig,
     total_transactions: int,
     validation_errors: List[str],
+    explanations: Optional[List[ExplanationResult]] = None,
 ) -> str:
     """Format detection results as a clear, readable terminal report."""
     flagged_accounts = sorted({ev.account_id for ev in evidence_list})
@@ -98,7 +109,7 @@ def format_text_report(
         lines.append("No structuring patterns detected.")
         return "\n".join(lines)
 
-    for ev in evidence_list:
+    for idx, ev in enumerate(evidence_list):
         lines.append("")
         lines.append(f"Account: {ev.account_id} [{ev.flag_type}]")
         lines.append(
@@ -113,6 +124,13 @@ def format_text_report(
         lines.append(f"  Transactions ({ev.transaction_count}):")
         for txn_id, amount in zip(ev.transaction_ids, ev.transaction_amounts):
             lines.append(f"    - {txn_id}: {amount}")
+
+        if explanations is not None and idx < len(explanations):
+            exp = explanations[idx]
+            if exp.explanation:
+                lines.append(f"  Analyst explanation: {exp.explanation}")
+            else:
+                lines.append(f"  Explanation unavailable: {exp.error}")
 
     return "\n".join(lines)
 
@@ -137,6 +155,11 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         action="store_true",
         help="Print detection results as structured JSON",
     )
+    parser.add_argument(
+        "--explain",
+        action="store_true",
+        help="Generate optional LLM analyst explanations for flagged accounts",
+    )
     return parser.parse_args(argv)
 
 
@@ -152,16 +175,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
 
     evidence_list = detect_structuring(transactions, config)
+    explanations = explain_all(evidence_list) if args.explain else None
 
     if args.json:
         report = build_json_report(
-            evidence_list, config, len(transactions), validation_errors
+            evidence_list, config, len(transactions), validation_errors, explanations
         )
         print(json.dumps(report, indent=2))
     else:
         print(
             format_text_report(
-                evidence_list, config, len(transactions), validation_errors
+                evidence_list, config, len(transactions), validation_errors, explanations
             )
         )
 
